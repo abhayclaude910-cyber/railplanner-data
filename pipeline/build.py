@@ -862,6 +862,10 @@ def main():
         # count change when the same train's date ranges are combined; train-days do not).
         window = (1 << 60) - 1
         files[-1]["train_days_60"] = sum(bin(int.from_bytes(t["mask"], "little") & window).count("1") for t in mine)
+        # Trains per day for the same 60 days: lets verify_out compare only the days two builds share
+        # (around a yearly timetable change, the days beyond the old file's end are empty in both).
+        masks = [int.from_bytes(t["mask"], "little") for t in mine]
+        files[-1]["trains_by_day"] = [sum(m >> d & 1 for m in masks) for d in range(60)]
         log(f"pack {cc}: {len(mine)} trips, {files[-1]['size'] / 1e6:.1f} MB compressed")
 
     idx = os.path.join(WORK, "stations_index.sqlite")

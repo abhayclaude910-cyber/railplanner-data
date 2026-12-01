@@ -2,7 +2,7 @@
 
 - every pack and the index exist, are not empty (MIN_BYTES; small countries like ME are ~10 KB), and their sha256 matches the manifest
 - every country of the published Release is still there
-- no pack's train-days in the next 60 days fell below SHRINK_LIMIT of the published Release
+- no pack's trains on the days it shares with the published Release fell below SHRINK_LIMIT
   (catches a feed that came back empty or half-downloaded)
 
     python pipeline/verify_out.py
@@ -54,16 +54,19 @@ def main():
             gone = sorted(set(old_sizes) - {p["name"] for p in m["packs"]})
             if gone:
                 problems.append("countries missing from this build: " + ", ".join(gone))
-            old_days = {p["name"]: p.get("train_days_60") for p in old.get("packs", [])}
+            from datetime import date
+            shift = (date.fromisoformat(m["day0"]) - date.fromisoformat(old["day0"])).days
+            old_by_day = {p["name"]: p.get("trains_by_day") for p in old.get("packs", [])}
             for p in m["packs"]:
-                prev, now = old_days.get(p["name"]), p.get("train_days_60")
-                if prev and now is not None:
-                    if now < prev * SHRINK_LIMIT:
-                        problems.append(f"{p['file']}: trains in the next 60 days fell from {prev} to {now}")
-                elif p["name"] in old_sizes and prev is None:
-                    # The published Release predates train-day counts: nothing comparable this once
-                    # (file sizes changed when repeated trains were combined).
-                    print(f"note: {p['file']}: no train-day count in the published Release, size not compared")
+                prev, now = old_by_day.get(p["name"]), p.get("trains_by_day")
+                if prev and now and 0 <= shift < len(prev):
+                    # Same calendar days in both builds only.
+                    a, b = sum(prev[shift:]), sum(now[:len(prev) - shift])
+                    if a and b < a * SHRINK_LIMIT:
+                        problems.append(f"{p['file']}: trains on the shared {len(prev) - shift} days fell from {a} to {b}")
+                elif p["name"] in old_by_day:
+                    # The published Release predates per-day counts (or is 60+ days old): nothing comparable.
+                    print(f"note: {p['file']}: no per-day train counts to compare with")
         except Exception as e:  # first Release, or GitHub unreachable: size checks above still apply
             print(f"note: no previous Release to compare with ({e})")
 
