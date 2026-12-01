@@ -28,12 +28,13 @@ def unvarints(b):
     return out
 
 
-def find(text, limit=8):
+def find(text, limit=8, stations_only=False):
+    """[stations_only]: leave out the city entries, which stand for several stations and have no trains of their own."""
     db = sqlite3.connect(os.path.join(WORK, "stations_index.sqlite"))
     q = " ".join(f'"{w}"*' for w in text.replace('"', "").split())
     rows = db.execute(
         "SELECT s.id, s.name, s.country, s.rank, s.packs, s.alt FROM stations_fts f JOIN stations s ON s.id=f.rowid "
-        "WHERE stations_fts MATCH ? ORDER BY (lower(s.name) = lower(?) OR "
+        "WHERE stations_fts MATCH ? " + ("AND s.members IS NULL " if stations_only else "") + "ORDER BY (lower(s.name) = lower(?) OR "
         "instr(' | ' || lower(coalesce(s.alt,'')) || ' | ', ' | ' || lower(?) || ' | ') > 0) DESC, s.rank DESC LIMIT ?",
         (q, text.strip(), text.strip(), limit)).fetchall()
     return rows
@@ -130,7 +131,7 @@ def main():
         return
     _, _, a, b, d, t, *packs = sys.argv
     packs = packs or ["de", "nl", "ch"]
-    sa, sb = find(a, 1), find(b, 1)
+    sa, sb = find(a, 1, True), find(b, 1, True)
     if not sa or not sb:
         print("station not found", sa, sb)
         return
