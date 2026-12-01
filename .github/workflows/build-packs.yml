@@ -1,9 +1,9 @@
 name: Build packs
 
-# Monthly on the 1st, plus a "Run workflow" button for timetable changes (e.g. mid-December).
+# Weekly on Monday 03:00 UTC (new yearly timetables arrive within days), plus a "Run workflow" button.
 on:
   schedule:
-    - cron: "0 3 1 * *"
+    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 permissions:

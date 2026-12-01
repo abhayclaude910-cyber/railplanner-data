@@ -28,7 +28,7 @@ CACHE = os.path.join(WORK, "check_cache.json")
 CACHE_HOURS = 6
 UA = "railplanner-data-pipeline/0.1 (+https://github.com/abhayclaude910-cyber/railplanner-data)"
 RELEASE_API = "https://api.github.com/repos/abhayclaude910-cyber/railplanner-data/releases/latest"
-STALE_DAYS = 7
+STALE_DAYS = 9  # weekly builds: only speak up when one was missed
 SWISS_NEXT = "https://data.opentransportdata.swiss/dataset/timetable-{year}-gtfs2020/permalink"
 
 
@@ -173,7 +173,7 @@ def main():
     text = ("Rail planner data check (railplannerData, compared with the published Release): " + "; ".join(findings) +
             ". The user asked to be told about this at the start of every session: mention it briefly "
             "in your first reply and suggest starting the 'Build packs' workflow on GitHub (a local "
-            "download/build does not reach the app). Otherwise the monthly build on the 1st covers it.")
+            "download/build does not reach the app). Otherwise the weekly build (Mondays) covers it.")
     print(json.dumps({
         "systemMessage": "Rail planner: new timetable data to check (" + str(len(findings)) + ")",
         "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text},
